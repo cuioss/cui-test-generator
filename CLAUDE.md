@@ -109,7 +109,7 @@ Each approach uses an `ArgumentsProvider` implementation that:
 ### Maven Notes
 
 - Project uses Maven Wrapper (mvnw) - no local Maven installation needed
-- Java 21+ required (configured via parent POM)
+- Java 25+ required (configured via parent POM)
 - Dependencies managed through cui-java-parent POM
 - Main dependencies: JUnit 5, Lombok (EasyMock is test-only)
 
