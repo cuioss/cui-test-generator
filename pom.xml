@@ -32,6 +32,8 @@
         <system>GitHub Issues</system>
     </issueManagement>
     <properties>
+        <!-- OpenSSF Scorecard finds the SonarCloud analysis only by this entry in the own pom -->
+        <sonar.host.url>https://sonarcloud.io</sonar.host.url>
         <maven.jar.plugin.automatic.module.name>de.cuioss.test.generator</maven.jar.plugin.automatic.module.name>
     </properties>
     <dependencies>
