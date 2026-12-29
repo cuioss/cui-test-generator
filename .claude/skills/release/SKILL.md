@@ -38,12 +38,11 @@ itself is quick, but Maven Central propagation and the GitHub release publish la
 ```yaml
 consumers:
   - cuioss-parent-pom:version.cui.test.generator
-  - nifi-extensions:version.cui.test.generator
 ```
 
-After the release lands, the org automation opens bump PRs in those repos. That is
+After the release lands, the org automation opens a bump PR in that repo. That is
 follow-on automation, **not** part of this skill — but say so in the final report so the
-operator expects them. A `cuioss-parent-pom` bump additionally needs **its own release**
+operator expects it. That bump additionally needs **its own release**
 before the wider org picks the change up.
 
 ## Workflow
@@ -90,9 +89,6 @@ git checkout main && git pull --ff-only origin main
 
 ### Step 4 — Create the release branch
 
-The Maven CI workflow only triggers on `main, "feature/*", "fix/*", "chore/*", "release/*", "dependabot/**"`. Any other prefix skips the `build`
-check and blocks the merge:
-
 ```bash
 git checkout -b chore/release_<version>
 ```
@@ -136,14 +132,13 @@ gh pr checks <pr#> --repo cuioss/cui-test-generator --watch
 
 - If a check fails, read the failing run (`gh run view <id> --log-failed`), fix it on the
   branch, push, re-wait. **Never** merge a red PR.
-- Every review comment MUST get a reply and MUST be resolved — fix it and say so, or explain
+- Every review comment gets a reply and is resolved — fix it and say so, or explain
   why not. Enumerate **all** comments, not just the first page:
   ```bash
   gh api --paginate repos/cuioss/cui-test-generator/pulls/<pr#>/comments
   ```
-- **Unresolved review threads block the merge.** A PR can show every check green and still
-  report `BLOCKED` purely because a bot thread is open. Do not misread that as a
-  branch-protection or approval problem.
+- **Resolve every review thread before merging.** The branch rules of this repository do not enforce it, so
+  nothing else catches an open one.
   ```bash
   gh api graphql --paginate -f query='query($endCursor:String){repository(owner:"cuioss",name:"cui-test-generator"){pullRequest(number:<pr#>){reviewThreads(first:100,after:$endCursor){pageInfo{hasNextPage endCursor} nodes{id isResolved}}}}}'
   gh api graphql -f query='mutation{resolveReviewThread(input:{threadId:"<id>"}){thread{isResolved}}}'
@@ -153,13 +148,16 @@ gh pr checks <pr#> --repo cuioss/cui-test-generator --watch
 
 ### Step 9 — Merge → the release starts automatically
 
+Once the checks are green and every comment is resolved:
+
 ```bash
-gh pr merge <pr#> --repo cuioss/cui-test-generator --squash --delete-branch
+gh pr merge <pr#> --repo cuioss/cui-test-generator
+gh pr view <pr#> --repo cuioss/cui-test-generator --json state --jq .state
 ```
 
-If the repo has a merge queue, `--delete-branch` is rejected and the queue picks the
-strategy — drop the flag and re-run. Merging the `project.yml` change fires `release.yml`;
-do **not** dispatch the release by hand unless the auto-trigger demonstrably did not fire.
+`main` has a merge queue, so the first command only queues the PR; the queue squashes it, and GitHub deletes the head
+branch. Wait until the state is `MERGED`. Merging the `project.yml` change fires `release.yml`; do **not** dispatch the
+release by hand unless the auto-trigger demonstrably did not fire.
 
 ### Step 10 — Wait for the Release workflow
 
@@ -255,14 +253,13 @@ Every count must be `1`. Any count `>1` is an unmerged duplicate — collapse it
 ### Step 13 — Done
 
 Report: released version, release URL, PR number, how many dependency PRs were
-collapsed or dropped, and a reminder that consumer-bump PRs will appear in `cuioss-parent-pom`, `nifi-extensions`.
+collapsed or dropped, and a reminder that a consumer-bump PR will appear in `cuioss-parent-pom`.
 
 ## Critical rules
 
 - The release is triggered by **merging a `.github/project.yml` change** — never hand-run
   Maven release goals.
-- Branch prefix **must** be one CI accepts, or the build check skips and the merge blocks.
 - Never merge a red PR; fix and re-wait.
-- Every review comment gets a reply **and** gets resolved — unresolved threads block the merge.
+- Every review comment gets a reply **and** its thread gets resolved before the merge.
 - Verify the published release is **not a draft** and actually resolves from Maven Central.
 - Temporary files go under `.plan/temp/`.
